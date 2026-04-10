@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>m4ch1n3</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0a0f;
+    color: #e0e0e0;
+    font-family: 'Courier New', monospace;
+    min-height: 100vh;
+  }
+  .header {
+    padding: 16px;
+    border-bottom: 1px solid #1a1a2e;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .header h1 { color: #00ff88; font-size: 18px; letter-spacing: 4px; }
+  .header .time { color: #555; font-size: 12px; }
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid #1a1a2e;
+  }
+  .tab {
+    flex: 1;
+    padding: 10px;
+    text-align: center;
+    font-size: 12px;
+    color: #555;
+    cursor: pointer;
+    letter-spacing: 2px;
+    border-bottom: 2px solid transparent;
+  }
+  .tab.active { color: #00ff88; border-bottom: 2px solid #00ff88; }
+  .feed { padding: 12px; }
+  .card {
+    background: #0f0f1a;
+    border: 1px solid #1a1a2e;
+    border-left: 3px solid #00ff88;
+    border-radius: 4px;
+    padding: 14px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .card:active { border-left-color: #00cc66; }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .card-source { color: #00ff88; font-size: 13px; font-weight: bold; }
+  .card-flag { font-size: 16px; }
+  .card-time { color: #444; font-size: 11px; }
+  .card-text { color: #ccc; font-size: 13px; line-height: 1.5; margin-bottom: 10px; }
+  .card-link { color: #334; font-size: 11px; letter-spacing: 1px; }
+  .card-link a { color: #00aa55; text-decoration: none; }
+  .brief-box {
+    background: #0f0f1a;
+    border: 1px solid #1a1a2e;
+    border-radius: 4px;
+    padding: 16px;
+    font-size: 13px;
+    line-height: 1.8;
+    color: #ccc;
+    white-space: pre-wrap;
+  }
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    background: #00ff88;
+    color: #0a0a0f;
+    border: none;
+    border-radius: 4px;
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    cursor: pointer;
+    margin-bottom: 12px;
+  }
+  .btn:active { background: #00cc66; }
+  .empty { text-align: center; color: #333; padding: 40px; font-size: 13px; letter-spacing: 2px; }
+  #tab-feed { display: block; }
+  #tab-brief { display: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>M4CH1N3</h1>
+  <span class="time" id="clock"></span>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('feed')">FEED</div>
+  <div class="tab" onclick="switchTab('brief')">BRIEF</div>
+</div>
+
+<div id="tab-feed" class="feed">
+  <div class="empty">Open from Telegram bot to load feed</div>
+</div>
+
+<div id="tab-brief" style="display:none; padding:12px;">
+  <div class="empty">No briefing yet</div>
+</div>
+
+<script>
+const tg = window.Telegram.WebApp;
+tg.expand();
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) +
+    ' · ' + now.toLocaleDateString('en-GB', {day:'numeric', month:'short'});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tab-feed').style.display = tab === 'feed' ? 'block' : 'none';
+  document.getElementById('tab-brief').style.display = tab === 'brief' ? 'block' : 'none';
+}
+
+const data = tg.initDataUnsafe?.start_param
+  ? JSON.parse(decodeURIComponent(tg.initDataUnsafe.start_param))
+  : null;
+
+if (data?.posts) {
+  const feed = document.getElementById('tab-feed');
+  feed.innerHTML = '';
+  data.posts.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="card-header">
+        <span class="card-source">● ${p.username} ${p.flag || ''}</span>
+        <span class="card-time">${p.time}</span>
+      </div>
+      <div class="card-text">${p.title}</div>
+      <div class="card-link"><a href="${p.link}" target="_blank">nitter</a></div>
+    `;
+    feed.appendChild(card);
+  });
+}
+
+if (data?.brief) {
+  const brief = document.getElementById('tab-brief');
+  brief.innerHTML = `<div class="brief-box">${data.brief}</div>`;
+}
+</script>
+</body>
+</html>
